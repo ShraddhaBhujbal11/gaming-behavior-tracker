@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Gaming Monitor</title>
+  <script src="popup.js"></script>
+
+  <style>
+    body {
+  font-family: Arial, sans-serif;
+  padding: 15px;
+  width: 300px;
+  color: white; /* text color for contrast */
+  background: linear-gradient(to bottom, 
+    #a0d2eb, 
+    #e5eaf5, 
+    #d0bdf4, 
+    #8458B3, 
+    #a28089);
+}
+
+    h2 {
+      text-align: center;
+      color : black;
+    }
+    .data {
+      margin: 10px 0;
+      color : black;
+    }
+   button {
+  background: linear-gradient(45deg, #8458B3, #d0bdf4);
+  border: none;
+  color: white;
+  padding: 10px 15px;
+  margin: 8px 0;
+  width: 100%;
+  font-size: 14px;
+  font-weight: bold;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.3s ease, transform 0.2s ease;
+}
+
+button:hover {
+  background: linear-gradient(45deg, #a28089, #8458B3);
+  transform: scale(1.03);
+}
+
+button:active {
+  transform: scale(0.98);
+  background: linear-gradient(45deg, #a0d2eb, #e5eaf5);
+}
+
+    #result {
+      font-weight: bold;
+      margin-top: 10px;
+      text-align: center;
+      color : black;
+    }
+  </style>
+</head>
+<body>
+  <h2> Gaming Monitor</h2>
+  <div class="data">Time: <span id="gamingTime">0 min 00 sec</span></div>
+  <div class="data">Sessions: <span id="sessionCount">0</span></div>
+  <div id="result" ></div>
+  <button id="downloadReport"> Download Today's Report</button>
+  <div id="resultDisplay" style = "color : black"></div>
+
+  <button id="reset"> Reset</button>
+   <button id="shareReport"> Share Report</button>
+
+
+</body>
+</html>
