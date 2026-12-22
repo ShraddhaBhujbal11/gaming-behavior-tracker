@@ -19,31 +19,10 @@ document.addEventListener('DOMContentLoaded', () => {
     return `${minutes} min ${seconds.toString().padStart(2, '0')} sec`;
   }
 
-  function predictAggressionLevel(minutes, sessions) {
-    const avg = sessions > 0 ? minutes / sessions : 0;
-    const features = [minutes, sessions, avg];
-
-    const weights = [
-      [-2, 0, 0], // Low
-      [1, 0, 0],  // Medium
-      [3, 0, 0]   // High
-    ];
-    const intercepts = [5, -12, -30];
-
-    function softmax(z) {
-      const max = Math.max(...z);
-      const exps = z.map(v => Math.exp(v - max));
-      const sum = exps.reduce((a, b) => a + b, 0);
-      return exps.map(e => e / sum);
-    }
-
-    const z = weights.map((w, i) =>
-      w.reduce((sum, val, j) => sum + val * features[j], intercepts[i])
-    );
-
-    const probs = softmax(z);
-    const maxIndex = probs.indexOf(Math.max(...probs));
-    return ["Low", "Medium", "High"][maxIndex];
+  // Count the running session so frequency and average stay consistent with duration
+  function predictAggressionLevel(totalMs) {
+    const sessions = sessionCount + (liveStartTime ? 1 : 0);
+    return classify(MODEL, totalMs / 60000, sessions).label;
   }
 
   function updateTimerDisplay() {
@@ -51,8 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const total = storedTime + (liveStartTime ? now - liveStartTime : 0);
 
     gamingTimeDisplay.textContent = formatTime(total);
-    const minutes = Math.floor(total / 60000);
-    const aggression = predictAggressionLevel(minutes, sessionCount);
+    const aggression = predictAggressionLevel(total);
     resultDisplay.textContent = `Behavior: ${aggression} Aggression`;
   }
 
@@ -89,19 +67,12 @@ document.addEventListener('DOMContentLoaded', () => {
   resetButton.addEventListener('click', () => {
     if (confirm("Are you sure you want to reset gaming data?")) {
       chrome.runtime.sendMessage({ type: "resetTracking" }, () => {
-        chrome.storage.local.set({
-          gamingTime: 0,
-          sessionCount: 0,
-          gamingStartTime: null
-        }, () => {
-          stopLiveTimer();
-          storedTime = 0;
-          liveStartTime = null;
-          sessionCount = 0;
-          sessionCountDisplay.textContent = 0;
-          updateTimerDisplay();
-          resultDisplay.textContent = "Behavior: Low Aggression";
-        });
+        stopLiveTimer();
+        storedTime = 0;
+        liveStartTime = null;
+        sessionCount = 0;
+        sessionCountDisplay.textContent = 0;
+        updateTimerDisplay();
       });
     }
   });
@@ -110,7 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const now = Date.now();
     const total = storedTime + (liveStartTime ? now - liveStartTime : 0);
     const minutes = Math.floor(total / 60000);
-    const aggression = predictAggressionLevel(minutes, sessionCount);
+    const aggression = predictAggressionLevel(total);
 
     const content = `Gaming Behavior Report\n\nDate: ${new Date().toLocaleDateString()}\nTotal Time: ${minutes} min\nSessions: ${sessionCount}\nAggression Level: ${aggression}`;
     const blob = new Blob([content], { type: "text/plain" });
@@ -129,7 +100,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const now = Date.now();
     const total = storedTime + (liveStartTime ? now - liveStartTime : 0);
     const minutes = Math.floor(total / 60000);
-    const aggression = predictAggressionLevel(minutes, sessionCount);
+    const aggression = predictAggressionLevel(total);
 
     const message = `🕹️ Gaming Behavior Report\n\nDate: ${new Date().toLocaleDateString()}\nTotal Time: ${minutes} min\nSessions: ${sessionCount}\nAggression: ${aggression}`;
     const encodedMessage = encodeURIComponent(message);
@@ -139,10 +110,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (choice) {
       window.open(`https://wa.me/?text=${encodedMessage}`, '_blank');
     } else {
-      const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=parent@example.com&su=Gaming%20Behavior%20Report&body=${encodedMessage}`;
+      const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&su=Gaming%20Behavior%20Report&body=${encodedMessage}`;
       window.open(gmailUrl, '_blank');
     }
   });
 
-  init(); // Initialize on load
+  chrome.runtime.sendMessage({ type: "sync" }, init); // Refresh state, then load
 });
