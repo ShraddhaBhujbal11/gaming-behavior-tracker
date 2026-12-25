@@ -51,5 +51,4 @@ This regenerates `model_weights.js`. Reload the extension afterwards.
 - Collect a larger labelled dataset and evaluate on held-out data
 - Allow users to add their own gaming sites
 - Add weekly trends
-<img width="1902" height="1070" alt="Screenshot 2026-12-22 134630" src="https://github.com/user-attachments/assets/47aecbc3-6aa7-4fa6-9deb-784bec304834" />
-<img width="340" height="247" alt="Screenshot 2026-12-22 134738" src="https://github.com/user-attachments/assets/f7209e49-47d2-49ed-99cb-5472855d74df" />
+![alt text](<Screenshot 2026-12-26 000504.png>)

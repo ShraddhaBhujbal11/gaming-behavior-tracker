@@ -33,7 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const s = snapshot();
     gamingTimeDisplay.textContent = formatTime(s.ms);
     sessionCountDisplay.textContent = s.sessions;
-    resultDisplay.textContent = `Behavior: ${s.label} Aggression`;
+    resultDisplay.textContent = `Estimated aggression level: ${s.label}`;
     probabilityDisplay.textContent = s.probText.join(" | ");
   }
 
@@ -80,7 +80,7 @@ document.addEventListener('DOMContentLoaded', () => {
   downloadButton.addEventListener("click", () => {
     const s = snapshot();
 
-    const content = `Gaming Behavior Report\n\nDate: ${new Date().toLocaleDateString()}\nTotal Time: ${s.minutes} min\nSessions: ${s.sessions}\nPredicted Level: ${s.label}\nModel probabilities: ${s.probText.join(", ")}`;
+    const content = `Gaming Activity & Aggression-Proxy Report\n\nDate: ${new Date().toLocaleDateString()}\nTotal Time: ${s.minutes} min\nSessions: ${s.sessions}\nEstimated aggression-proxy level: ${s.label}\nModel probabilities (not a psychological assessment): ${s.probText.join(", ")}`;
     const blob = new Blob([content], { type: "text/plain" });
     const url = URL.createObjectURL(blob);
 
@@ -96,7 +96,7 @@ document.addEventListener('DOMContentLoaded', () => {
   shareReport.addEventListener("click", () => {
     const s = snapshot();
 
-    const message = `🕹️ Gaming Behavior Report\n\nDate: ${new Date().toLocaleDateString()}\nTotal Time: ${s.minutes} min\nSessions: ${s.sessions}\nPredicted Level: ${s.label}\nModel probabilities: ${s.probText.join(", ")}`;
+    const message = `🕹️ Gaming Activity & Aggression-Proxy Report\n\nDate: ${new Date().toLocaleDateString()}\nTotal Time: ${s.minutes} min\nSessions: ${s.sessions}\nEstimated aggression-proxy level: ${s.label}\nModel probabilities (not a psychological assessment): ${s.probText.join(", ")}`;
     const encodedMessage = encodeURIComponent(message);
 
     const choice = confirm("Click OK to share via WhatsApp\nClick Cancel to share via Email");

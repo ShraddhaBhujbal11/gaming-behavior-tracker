@@ -2,8 +2,14 @@
   "manifest_version": 3,
   "name": "Gaming Behavior Tracker",
   "version": "1.0",
-  "description": "Track gaming time, detect aggressive behavior, and generate daily reports.",
-  "permissions": ["tabs", "storage", "alarms", "downloads","notifications"],
+  "description": "Track gaming time and estimate activity-based aggression-proxy levels from telemetry.",
+  "permissions": [
+    "tabs",
+    "storage",
+    "alarms",
+    "downloads",
+    "notifications"
+  ],
   "background": {
     "service_worker": "background.js"
   },
