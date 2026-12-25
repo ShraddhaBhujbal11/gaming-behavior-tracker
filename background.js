@@ -1,15 +1,7 @@
 // All state lives in chrome.storage: Manifest V3 service workers are stopped when idle.
-const GAMING_SITES = ["steampowered.com", "roblox.com"];
-const DEFAULTS = { gamingTime: 0, sessionCount: 0, gamingStartTime: null, lastSeen: null, day: null };
+importScripts("shared.js");
 
-function isGamingSite(url) {
-  try {
-    const host = new URL(url).hostname;
-    return GAMING_SITES.some(d => host === d || host.endsWith("." + d));
-  } catch {
-    return false;
-  }
-}
+const DEFAULTS = { gamingTime: 0, sessionCount: 0, gamingStartTime: null, lastSeen: null, day: null };
 
 // Run storage updates one at a time so events cannot overwrite each other
 let queue = Promise.resolve();

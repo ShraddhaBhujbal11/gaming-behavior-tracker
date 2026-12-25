@@ -1,18 +1,29 @@
 """Train the 3-class aggression model and export its weights for the extension."""
+import csv
 import json
 from pathlib import Path
 
 from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import LeaveOneOut, cross_val_score
 
 FEATURES = ["duration_min", "frequency_sessions", "avg_session_min"]
 CLASSES = ["Low", "Medium", "High"]
 
-# Small hand-labelled sample set: [duration, frequency, average session]
-X = [
-    [30, 2, 15], [60, 5, 12], [120, 10, 20], [200, 15, 30],
-    [15, 1, 15], [90, 8, 11], [180, 12, 25], [5, 1, 5],
-]
-y = [0, 1, 2, 2, 0, 1, 2, 0]  # 0 = Low, 1 = Medium, 2 = High
+def load_rows(name):
+    path = Path(__file__).with_name(name)
+    if not path.exists():
+        return []
+    with path.open(newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+manual = load_rows("dataset.csv")
+collected = load_rows("collected_samples.csv")  # optional, exported from the popup
+X, y = [], []
+for row in manual + collected:
+    duration, sessions = float(row["duration_min"]), int(row["sessions"])
+    X.append([duration, sessions, duration / sessions])  # same formula as the extension
+    y.append(CLASSES.index(row["label"]))
 
 # lbfgs fits a multinomial (softmax) model for 3 classes
 model = LogisticRegression(solver="lbfgs", max_iter=5000)
@@ -33,4 +44,8 @@ Path(__file__).with_name("model_weights.js").write_text(
 
 print("Coefficients:\n", model.coef_)
 print("Intercept:", model.intercept_)
-print("Training accuracy:", model.score(X, y))
+scores = cross_val_score(model, X, y, cv=LeaveOneOut())
+print(f"Samples: {len(X)} ({len(manual)} manually written, {len(collected)} collected)")
+print(f"Training accuracy: {model.score(X, y):.1%}")
+print(f"Leave-One-Out CV accuracy: {scores.mean():.1%} ({int(scores.sum())}/{len(X)})")
+print("Note: a dataset this small cannot show real-world performance.")

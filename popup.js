@@ -6,7 +6,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const downloadButton = document.getElementById('downloadReport');
   const shareReport = document.getElementById('shareReport');
 
-  const GAMING_SITES = ["steampowered.com", "roblox.com"];
+  const probabilityDisplay = document.getElementById('probabilities');
+  const labelSelect = document.getElementById('label');
 
   let storedTime = 0;
   let liveStartTime = null;
@@ -19,19 +20,21 @@ document.addEventListener('DOMContentLoaded', () => {
     return `${minutes} min ${seconds.toString().padStart(2, '0')} sec`;
   }
 
-  // Count the running session so frequency and average stay consistent with duration
-  function predictAggressionLevel(totalMs) {
-    const sessions = sessionCount + (liveStartTime ? 1 : 0);
-    return classify(MODEL, totalMs / 60000, sessions).label;
+  // Single source of truth for the screen, reports and saved samples
+  function snapshot() {
+    const state = { gamingTime: storedTime, sessionCount, gamingStartTime: liveStartTime };
+    const { ms, sessions } = getTotals(state, Date.now());
+    const { label, probs } = classify(MODEL, ms / 60000, sessions);
+    const probText = MODEL.classes.map((c, i) => `${c}: ${(probs[i] * 100).toFixed(1)}%`);
+    return { ms, sessions, label, probText, minutes: Math.floor(ms / 60000) };
   }
 
   function updateTimerDisplay() {
-    const now = Date.now();
-    const total = storedTime + (liveStartTime ? now - liveStartTime : 0);
-
-    gamingTimeDisplay.textContent = formatTime(total);
-    const aggression = predictAggressionLevel(total);
-    resultDisplay.textContent = `Behavior: ${aggression} Aggression`;
+    const s = snapshot();
+    gamingTimeDisplay.textContent = formatTime(s.ms);
+    sessionCountDisplay.textContent = s.sessions;
+    resultDisplay.textContent = `Behavior: ${s.label} Aggression`;
+    probabilityDisplay.textContent = s.probText.join(" | ");
   }
 
   function startLiveTimer() {
@@ -49,14 +52,12 @@ document.addEventListener('DOMContentLoaded', () => {
       liveStartTime = data.gamingStartTime || null;
       sessionCount = data.sessionCount || 0;
 
-      sessionCountDisplay.textContent = sessionCount;
       updateTimerDisplay();
 
       if (liveStartTime) {
         chrome.tabs.query({ active: true, currentWindow: true }, tabs => {
           const url = tabs[0]?.url || "";
-          const isGaming = GAMING_SITES.some(site => url.includes(site));
-          if (isGaming) {
+          if (isGamingSite(url)) {
             startLiveTimer(); // Only run timer if actively gaming
           }
         });
@@ -71,19 +72,15 @@ document.addEventListener('DOMContentLoaded', () => {
         storedTime = 0;
         liveStartTime = null;
         sessionCount = 0;
-        sessionCountDisplay.textContent = 0;
         updateTimerDisplay();
       });
     }
   });
 
   downloadButton.addEventListener("click", () => {
-    const now = Date.now();
-    const total = storedTime + (liveStartTime ? now - liveStartTime : 0);
-    const minutes = Math.floor(total / 60000);
-    const aggression = predictAggressionLevel(total);
+    const s = snapshot();
 
-    const content = `Gaming Behavior Report\n\nDate: ${new Date().toLocaleDateString()}\nTotal Time: ${minutes} min\nSessions: ${sessionCount}\nAggression Level: ${aggression}`;
+    const content = `Gaming Behavior Report\n\nDate: ${new Date().toLocaleDateString()}\nTotal Time: ${s.minutes} min\nSessions: ${s.sessions}\nPredicted Level: ${s.label}\nModel probabilities: ${s.probText.join(", ")}`;
     const blob = new Blob([content], { type: "text/plain" });
     const url = URL.createObjectURL(blob);
 
@@ -97,12 +94,9 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   shareReport.addEventListener("click", () => {
-    const now = Date.now();
-    const total = storedTime + (liveStartTime ? now - liveStartTime : 0);
-    const minutes = Math.floor(total / 60000);
-    const aggression = predictAggressionLevel(total);
+    const s = snapshot();
 
-    const message = `🕹️ Gaming Behavior Report\n\nDate: ${new Date().toLocaleDateString()}\nTotal Time: ${minutes} min\nSessions: ${sessionCount}\nAggression: ${aggression}`;
+    const message = `🕹️ Gaming Behavior Report\n\nDate: ${new Date().toLocaleDateString()}\nTotal Time: ${s.minutes} min\nSessions: ${s.sessions}\nPredicted Level: ${s.label}\nModel probabilities: ${s.probText.join(", ")}`;
     const encodedMessage = encodeURIComponent(message);
 
     const choice = confirm("Click OK to share via WhatsApp\nClick Cancel to share via Email");
@@ -113,6 +107,28 @@ document.addEventListener('DOMContentLoaded', () => {
       const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&su=Gaming%20Behavior%20Report&body=${encodedMessage}`;
       window.open(gmailUrl, '_blank');
     }
+  });
+
+  // Collect real labelled data: one sample per day, labelled by a person
+  document.getElementById('saveSample').addEventListener('click', () => {
+    const s = snapshot();
+    if (!labelSelect.value || !s.sessions) return alert("Play first, then choose a label.");
+    chrome.storage.local.get({ samples: {} }, ({ samples }) => {
+      samples[new Date().toDateString()] = [(s.ms / 60000).toFixed(2), s.sessions, labelSelect.value];
+      chrome.storage.local.set({ samples }, () => alert("Sample saved."));
+    });
+  });
+
+  document.getElementById('exportSamples').addEventListener('click', () => {
+    chrome.storage.local.get({ samples: {} }, ({ samples }) => {
+      const rows = Object.values(samples).map(r => r.join(","));
+      if (!rows.length) return alert("No samples saved yet.");
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([["duration_min,sessions,label", ...rows].join("\n")], { type: "text/csv" }));
+      link.download = "collected_samples.csv";
+      link.click();
+      URL.revokeObjectURL(link.href);
+    });
   });
 
   chrome.runtime.sendMessage({ type: "sync" }, init); // Refresh state, then load

@@ -1,6 +1,9 @@
 Coefficients:
- [[-0.28165438 -0.02822353  0.02781305]
- [ 0.0124141   0.01028463 -0.10820645]
- [ 0.26924028  0.0179389   0.0803934 ]]
-Intercept: [ 17.6788181    6.14061712 -23.81943522]
-Training accuracy: 1.0
+ [[-0.299172   -0.02973574  0.02938687]
+ [-0.00247472  0.00967144 -0.03713689]
+ [ 0.30164672  0.02006429  0.00775002]]
+Intercept: [ 19.24739298   6.65030472 -25.8976977 ]
+Samples: 8 (8 manually written, 0 collected)
+Training accuracy: 100.0%
+Leave-One-Out CV accuracy: 75.0% (6/8)
+Note: a dataset this small cannot show real-world performance.
