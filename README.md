@@ -39,6 +39,7 @@ For each class, `z = w · x + b`. Softmax converts the three scores into probabi
 ## Retraining (optional)
 ```bash
 pip install scikit-learn
+python generate_synthetic_dataset.py
 python train_model.py
 ```
 This regenerates `model_weights.js`. Reload the extension afterwards.
